@@ -60,9 +60,16 @@ class XmodemCRCPacket:
             + crc16_ccitt(self.payload).to_bytes(2, "big")
         )
 
-
+"""" Bootloader menu for the SmartStick ZB """
+""""\r\nWelcome to LINCUKOO Zigbee3.0 Dongle.\r\n\x00\nBootloader Version: 2.01.02\r\n1. upload gbl\r\n2. run\r\n3. ebl info\r\nBL >"""
 MENU_REGEX = re.compile(
-    rb"\r\n(?P<type>Gecko|\w+ Serial) Bootloader v(?P<version>.*?)\r\n"
+    rb"\r\n"
+    rb"(?:"
+        rb"(?P<type>Gecko|\w+ Serial) Bootloader v(?P<version>.*?)"
+        rb"|"
+        rb"Welcome to .*?\.\r\n\x00?\nBootloader Version: (?P<version2>[\d.]+)"
+    rb")"
+    rb"\r\n"
     rb"1\. upload (?:gbl|ebl)\r\n"
     rb"2\. run\r\n"
     rb"3\. ebl info\r\n"
@@ -352,7 +359,8 @@ class GeckoBootloaderProtocol(SerialProtocol):
                 if match is None:
                     break
 
-                self._version = match.group("version").decode("ascii")
+                version_bytes = match.group("version") or match.group("version2")
+                self._version = version_bytes.decode("ascii")
                 _LOGGER.debug("Detected version string %r", self._version)
 
                 self._buffer.clear()
